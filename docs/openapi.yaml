@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: Payment Processing System
+  description: "Payment processing with fraud detection, durable audit logging and\
+    \ user management. APPROVED / FLAGGED / DECLINED are business outcomes returned\
+    \ with HTTP 200; errors use ProblemDetail (RFC 7807)."
+  version: 1.0.0
+servers:
+- url: http://localhost:18096
+  description: Generated server url
+paths:
+  /api/v1/users:
+    post:
+      tags:
+      - user-controller
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+  /api/v1/transactions:
+    post:
+      tags:
+      - transaction-controller
+      operationId: process
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+  /api/v1/users/{id}:
+    get:
+      tags:
+      - user-controller
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+    patch:
+      tags:
+      - user-controller
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+  /api/v1/transactions/{id}:
+    get:
+      tags:
+      - transaction-controller
+      operationId: get_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+components:
+  schemas:
+    CreateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        kycStatus:
+          type: string
+        approvalLimit:
+          type: number
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        kycStatus:
+          type: string
+          enum:
+          - PENDING
+          - VERIFIED
+          - REJECTED
+        approvalLimit:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+    TransactionRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        merchantId:
+          type: string
+        category:
+          type: string
+        amount:
+          type: number
+    TransactionResponse:
+      type: object
+      properties:
+        transactionId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        merchantId:
+          type: string
+        category:
+          type: string
+        amount:
+          type: number
+        decision:
+          type: string
+          enum:
+          - APPROVED
+          - FLAGGED
+          - DECLINED
+        rulesTriggered:
+          type: array
+          items:
+            $ref: "#/components/schemas/TriggeredRule"
+        timestamp:
+          type: string
+          format: date-time
+    TriggeredRule:
+      type: object
+      properties:
+        code:
+          type: string
+        decision:
+          type: string
+          enum:
+          - APPROVED
+          - FLAGGED
+          - DECLINED
+        detail:
+          type: string
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        kycStatus:
+          type: string
+        approvalLimit:
+          type: number
